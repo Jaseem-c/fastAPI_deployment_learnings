@@ -7,7 +7,7 @@ def home():
     return {
         "message": "Hello from FastAPI!",
         "server": "Google Cloud VPS",
-        "status": "running"
+        "status": "deployed successfully"
     }
 
 @app.get("/health")
