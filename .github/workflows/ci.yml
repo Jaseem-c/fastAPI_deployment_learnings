@@ -81,32 +81,45 @@ jobs:
           chmod 600 ~/.ssh/deploy_key
           ssh-keyscan -H "$VPS_HOST" >> ~/.ssh/known_hosts
 
+      
       - name: Deploy Docker image
         env:
           VPS_HOST: ${{ secrets.VPS_HOST }}
           VPS_USER: ${{ secrets.VPS_USER }}
         run: |
-          ssh -i ~/.ssh/deploy_key "$VPS_USER@$VPS_HOST" << 'EOF'
-            set -e
-            cd /home/deployment-key/fastapi-nginx
+          if ssh -i ~/.ssh/deploy_key "$VPS_USER@$VPS_HOST" 'bash -s' <<'EOF'
+          set -e
+          cd /home/deployment-key/fastapi-nginx
 
-            sudo docker compose pull backend
-            sudo docker compose up -d --no-build --force-recreate backend
+          sudo docker compose pull backend
+          sudo docker compose up -d --no-build --force-recreate backend
+          sudo docker compose ps
 
-            sudo docker compose ps
+          healthy=false
 
-            for i in {1..10}; do
-              if curl --fail --silent http://127.0.0.1:8001/health; then
-                echo "Deployment successful!"
-                exit 0
-              fi
+          for i in {1..10}; do
+            if curl --fail --silent http://127.0.0.1:8001/health; then
+              echo
+              echo "Deployment successful!"
+              healthy=true
+              break
+            fi
 
-              echo "Application not ready yet. Retrying..."
-              sleep 3
-            done
+            echo "Application not ready. Retrying..."
+            sleep 3
+          done
 
+          if [ "$healthy" != "true" ]; then
             echo "Health check failed!"
             sudo docker compose logs --tail=50 backend
             exit 1
+          fi
           EOF
+          then
+            echo "SSH deployment completed successfully."
+          else
+            status=$?
+            echo "SSH deployment failed with exit code: $status"
+            exit "$status"
+          fi
 
