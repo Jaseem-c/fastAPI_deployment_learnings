@@ -94,6 +94,18 @@ jobs:
             sudo docker compose up -d --no-build --force-recreate backend
 
             sudo docker compose ps
-            curl --fail http://127.0.0.1:8001/health
-          EOF
+
+            for i in {1..10}; do
+              if curl --fail --silent http://127.0.0.1:8001/health; then
+                echo "Deployment successful!"
+                exit 0
+              fi
+
+              echo "Application not ready yet. Retrying..."
+              sleep 3
+            done
+
+            echo "Health check failed!"
+            sudo docker compose logs --tail=50 backend
+            exit
 
