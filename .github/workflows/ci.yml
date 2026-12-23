@@ -107,5 +107,6 @@ jobs:
 
             echo "Health check failed!"
             sudo docker compose logs --tail=50 backend
-            exit
+            exit 1
+          EOF
 
