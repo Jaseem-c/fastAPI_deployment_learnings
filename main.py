@@ -1,15 +1,70 @@
-from fastapi import FastAPI
 
-app = FastAPI()
+import os
+from contextlib import asynccontextmanager
+
+import psycopg
+from fastapi import FastAPI
+from pydantic import BaseModel
+from psycopg.rows import dict_row
+
+
+DATABASE_URL = os.getenv("DATABASE_URL")
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    with psycopg.connect(DATABASE_URL) as conn:
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS visits (
+                id SERIAL PRIMARY KEY,
+                visitor VARCHAR(100) NOT NULL,
+                created_at TIMESTAMPTZ DEFAULT NOW()
+            )
+        """)
+    yield
+
+
+app = FastAPI(lifespan=lifespan)
+
+
+class VisitCreate(BaseModel):
+    visitor: str
+
 
 @app.get("/")
 def home():
     return {
-        "message": "Hello from FastAPI!",
-        "server": "Google Cloud VPS",
-        "status": "deployed successfully"
+        "message": "Hello from FastAPI Docker deployment!",
+        "status": "running"
     }
+
 
 @app.get("/health")
 def health():
     return {"status": "healthy"}
+
+
+@app.post("/visits")
+def create_visit(visit: VisitCreate):
+    with psycopg.connect(DATABASE_URL, row_factory=dict_row) as conn:
+        result = conn.execute(
+            """
+            INSERT INTO visits (visitor)
+            VALUES (%s)
+            RETURNING id, visitor, created_at
+            """,
+            (visit.visitor,)
+        ).fetchone()
+
+    return result
+
+
+@app.get("/visits")
+def get_visits():
+    with psycopg.connect(DATABASE_URL, row_factory=dict_row) as conn:
+        results = conn.execute(
+            "SELECT id, visitor, created_at FROM visits ORDER BY id"
+        ).fetchall()
+
+    return results
+
