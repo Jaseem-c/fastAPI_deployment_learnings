@@ -1,7 +1,7 @@
 
 services:
   backend:
-    build: ghcr.io/jaseem-c/fastapi-deployment:latest
+    image: ghcr.io/jaseem-c/fastapi-deployment:latest
     container_name: fastapi-compose
     ports:
       - "127.0.0.1:8001:8000"
