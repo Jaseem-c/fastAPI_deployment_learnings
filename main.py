@@ -1,7 +1,7 @@
 
 import os
 from contextlib import asynccontextmanager
-
+from prometheus_fastapi_instrumentator import Instrumentator
 import psycopg
 from fastapi import FastAPI
 from pydantic import BaseModel
@@ -54,7 +54,7 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(lifespan=lifespan)
-
+Instrumentator().instrument(app).expose(app)
 
 class VisitCreate(BaseModel):
     visitor: str
