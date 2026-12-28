@@ -1,33 +1,30 @@
-
 services:
   backend:
     image: ghcr.io/jaseem-c/fastapi-deployment:latest
     container_name: fastapi-compose
+    restart: unless-stopped
+    env_file:
+      - .env.production.backend
     ports:
       - "127.0.0.1:8001:8000"
-    environment:
-      DATABASE_URL: postgresql://appuser:appsecret@database:5432/appdb
     depends_on:
       database:
         condition: service_healthy
-    restart: unless-stopped
 
   database:
     image: postgres:16
     container_name: fastapi-postgres
-    environment:
-      POSTGRES_USER: appuser
-      POSTGRES_PASSWORD: appsecret
-      POSTGRES_DB: appdb
+    restart: unless-stopped
+    env_file:
+      - .env.production.database
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U appuser -d appdb"]
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
       interval: 10s
       timeout: 5s
       retries: 5
-    restart: unless-stopped
 
 volumes:
   postgres_data:
-
+    name: fastapi-nginx_postgres_data

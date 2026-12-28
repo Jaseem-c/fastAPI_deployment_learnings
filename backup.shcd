@@ -1,0 +1,13 @@
+nano backup.sh
+#!/bin/bash
+
+BACKUP_DIR="/home/deployment-key/fastapi-nginx/backups"
+DATE=$(date +%F_%H-%M-%S)
+
+mkdir -p "$BACKUP_DIR"
+
+sudo docker compose exec -T database \
+pg_dump -U appuser -d appdb \
+> "$BACKUP_DIR/production_$DATE.sql"
+
+echo "Backup completed: production_$DATE.sql"

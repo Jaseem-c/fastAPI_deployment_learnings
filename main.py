@@ -5,8 +5,16 @@ from contextlib import asynccontextmanager
 import psycopg
 from fastapi import FastAPI
 from pydantic import BaseModel
-from psycopg.rows import dict_row
 
+from psycopg.rows import dict_row
+import logging
+
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s - %(name)s - %(levelname)s - %(message)s"
+)
+
+logger = logging.getLogger(__name__)
 
 DATABASE_URL = os.getenv("DATABASE_URL")
 
@@ -33,6 +41,7 @@ class VisitCreate(BaseModel):
 
 @app.get("/")
 def home():
+    logger.info("Home endpoint accessed")
     return {
         "message": "Hello from FastAPI Docker deployment!",
         "status": "running"
@@ -41,6 +50,7 @@ def home():
 
 @app.get("/health")
 def health():
+    logger.info("Health check requested")
     return {"status": "healthy"}
 
 

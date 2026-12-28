@@ -1,0 +1,91 @@
+services:
+  # =========================
+  # PRODUCTION (existing)
+  # =========================
+  backend:
+    image: ghcr.io/jaseem-c/fastapi-deployment:latest
+    container_name: fastapi-compose
+    restart: unless-stopped
+    env_file:
+      - .env.production.backend
+    ports:
+      - "127.0.0.1:8001:8000"
+    depends_on:
+      database:
+        condition: service_healthy
+
+  database:
+    image: postgres:16
+    container_name: fastapi-postgres
+    restart: unless-stopped
+    env_file:
+      - .env.production.database
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # =========================
+  # DEVELOPMENT (new)
+  # =========================
+  backend-dev:
+    image: ghcr.io/jaseem-c/fastapi-deployment:latest
+    restart: unless-stopped
+    env_file:
+      - .env.development.backend
+    ports:
+      - "127.0.0.1:8002:8000"
+    depends_on:
+      database-dev:
+        condition: service_healthy
+
+  database-dev:
+    image: postgres:16
+    restart: unless-stopped
+    env_file:
+      - .env.development.database
+    volumes:
+      - dev_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # =========================
+  # STAGING (new)
+  # =========================
+  backend-stage:
+    image: ghcr.io/jaseem-c/fastapi-deployment:latest
+    restart: unless-stopped
+    env_file:
+      - .env.staging.backend
+    ports:
+      - "127.0.0.1:8003:8000"
+    depends_on:
+      database-stage:
+        condition: service_healthy
+
+  database-stage:
+    image: postgres:16
+    restart: unless-stopped
+    env_file:
+      - .env.staging.database
+    volumes:
+      - stage_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  # IMPORTANT: preserve the existing Production volume name.
+  postgres_data:
+    name: fastapi-nginx_postgres_data
+
+  dev_postgres_data:
+  stage_postgres_data:
