@@ -78,3 +78,11 @@ def get_visits():
 
     return results
 
+@app.get("/test-error")
+def test_error():
+    try:
+        result = 10 / 0
+        return {"result": result}
+    except Exception:
+        logger.exception("Test error occurred")
+        return {"error": "Something went wrong"}
